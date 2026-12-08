@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SeguiReclamos IECM — Seguimiento de Plazos de Reclamos</title>
+    <meta
+      name="description"
+      content="Aplicación estática para analistas de Recursos Humanos orientada al seguimiento de plazos en días hábiles de reclamos de evaluación de metas IECM."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">SR</div>
+          <div class="brand-text">
+            <h1>SeguiReclamos IECM</h1>
+            <p>Seguimiento de plazos de reclamos de evaluación de metas · Recursos Humanos</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="dataset-pill" id="dataset-status" aria-live="polite">
+            Registros cargados: <strong id="loaded-count">0</strong>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-usar-ejemplo">
+            Usar datos de ejemplo
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Feedback Banner -->
+      <div id="alert-banner" class="alert" role="alert" aria-live="assertive" hidden>
+        <div class="alert-body" id="alert-content"></div>
+        <button
+          type="button"
+          class="alert-close"
+          id="btn-close-alert"
+          aria-label="Cerrar mensaje"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Top controls: Parameters + Data Input -->
+      <section class="controls-grid" aria-label="Configuración y carga de reclamos">
+        <!-- Parameters Panel -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Parámetros de evaluación</h2>
+              <p class="panel-subtitle">
+                Define la fecha de corte, el plazo máximo y el aviso temprano en días hábiles.
+              </p>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="param-fecha-corte">Fecha de corte</label>
+              <input
+                id="param-fecha-corte"
+                class="input input-mono"
+                type="text"
+                placeholder="AAAA-MM-DD"
+                inputmode="numeric"
+                autocomplete="off"
+              />
+              <p class="field-hint">Formato AAAA-MM-DD</p>
+            </div>
+
+            <div class="field">
+              <label for="param-plazo">Plazo (días hábiles)</label>
+              <input
+                id="param-plazo"
+                class="input input-mono"
+                type="number"
+                min="1"
+                step="1"
+                value="5"
+              />
+              <p class="field-hint">Por defecto: 5</p>
+            </div>
+
+            <div class="field">
+              <label for="param-umbral">Umbral "Por vencer"</label>
+              <input
+                id="param-umbral"
+                class="input input-mono"
+                type="number"
+                min="0"
+                step="1"
+                value="2"
+              />
+              <p class="field-hint">Debe ser menor al plazo</p>
+            </div>
+
+            <div class="field field-full">
+              <label for="param-feriados">Feriados a excluir (AAAA-MM-DD)</label>
+              <textarea
+                id="param-feriados"
+                class="textarea input-mono"
+                rows="2"
+                placeholder="2026-01-01, 2026-04-02, 2026-04-03"
+              ></textarea>
+              <p class="field-hint">
+                Separados por coma o salto de línea. Sábados y domingos se excluyen automáticamente.
+              </p>
+            </div>
+          </div>
+
+          <div class="params-footer">
+            <span class="params-note">
+              Los reclamos abiertos con días restantes &le; umbral se marcan como
+              <strong>Por vencer</strong>.
+            </span>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-analizar">
+              Analizar plazos
+            </button>
+          </div>
+        </article>
+
+        <!-- Data Input Panel (CSV + Manual Form) -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Entrada de reclamos</h2>
+              <p class="panel-subtitle">Carga un archivo CSV o registra un reclamo individual.</p>
+            </div>
+
+            <div class="tabs-bar" role="tablist" aria-label="Modo de entrada">
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                id="tab-csv"
+                aria-selected="true"
+                aria-controls="panel-csv"
+              >
+                Cargar CSV
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                id="tab-form"
+                aria-selected="false"
+                aria-controls="panel-form"
+              >
+                Registrar reclamo
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 1: CSV Upload -->
+          <div id="panel-csv" class="tab-panel" role="tabpanel" aria-labelledby="tab-csv">
+            <label for="input-csv-file" class="dropzone" id="csv-dropzone">
+              <input id="input-csv-file" type="file" accept=".csv,text/csv" class="sr-only" />
+              <p class="dropzone-title" id="dropzone-label">
+                Arrastra tu archivo CSV aquí o haz clic para seleccionarlo
+              </p>
+              <p class="dropzone-sub">
+                Cada fila se valida de forma independiente: las válidas se procesan y los errores se
+                detallan aparte.
+              </p>
+            </label>
+
+            <div class="schema-guide">
+              <div>
+                <strong>Columnas requeridas:</strong>
+                <code>id</code> <code>fecha_recepcion</code> <code>gerencia</code>
+                <code>trimestre</code> <code>tipo</code> <code>fecha_atencion</code> (opcional)
+              </div>
+              <div>
+                <strong>Tipos permitidos:</strong>
+                <span id="tipos-permitidos-texto"></span>
+              </div>
+            </div>
+
+            <div class="upload-actions">
+              <span class="params-note" id="source-label">Sin archivo cargado todavía.</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-limpiar">
+                Limpiar datos
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Manual Claim Form -->
+          <div id="panel-form" class="tab-panel" role="tabpanel" aria-labelledby="tab-form" hidden>
+            <form id="form-reclamo" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="rec-id">ID del reclamo</label>
+                  <input
+                    id="rec-id"
+                    class="input input-mono"
+                    type="text"
+                    placeholder="REC-2026-021"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="rec-fecha-recepcion">Fecha de recepción</label>
+                  <input
+                    id="rec-fecha-recepcion"
+                    class="input input-mono"
+                    type="text"
+                    placeholder="AAAA-MM-DD"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="rec-gerencia">Gerencia</label>
+                  <input
+                    id="rec-gerencia"
+                    class="input"
+                    type="text"
+                    list="gerencias-datalist"
+                    placeholder="Ej. Gerencia de Operaciones"
+                    required
+                  />
+                  <datalist id="gerencias-datalist"></datalist>
+                </div>
+
+                <div class="field">
+                  <label for="rec-trimestre">Trimestre</label>
+                  <input
+                    id="rec-trimestre"
+                    class="input input-mono"
+                    type="text"
+                    placeholder="2026-T1"
+                    value="2026-T1"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="rec-tipo">Tipo de reclamo</label>
+                  <select id="rec-tipo" class="select" required></select>
+                </div>
+
+                <div class="field">
+                  <label for="rec-fecha-atencion">Fecha de atención (opcional)</label>
+                  <input
+                    id="rec-fecha-atencion"
+                    class="input input-mono"
+                    type="text"
+                    placeholder="AAAA-MM-DD (vacío si abierto)"
+                  />
+                </div>
+              </div>
+
+              <div class="params-footer">
+                <span class="params-note">
+                  Sin datos personales. Se agrega al conjunto actual y actualiza el análisis.
+                </span>
+                <button type="submit" class="btn btn-primary" id="btn-agregar-reclamo">
+                  Agregar reclamo
+                </button>
+              </div>
+            </form>
+          </div>
+        </article>
+      </section>
+
+      <!-- Empty onboarding state before first analysis -->
+      <section class="panel" id="empty-onboarding">
+        <div class="empty-state">
+          <h3>Listo para analizar plazos de reclamos</h3>
+          <p>
+            Carga un archivo CSV con tus reclamos, registra uno manualmente o prueba la aplicación al
+            instante con el conjunto de 20 registros ficticios.
+          </p>
+          <button type="button" class="btn btn-primary" id="btn-onboarding-ejemplo">
+            Usar datos de ejemplo
+          </button>
+        </div>
+      </section>
+
+      <!-- Analysis Results -->
+      <div id="results-section" class="results-stack" hidden>
+        <!-- KPI Cards -->
+        <section class="kpi-grid" aria-label="Indicadores principales">
+          <div class="kpi-card">
+            <span class="kpi-label">Total válidos</span>
+            <span class="kpi-value" id="kpi-total">0</span>
+            <span class="kpi-meta" id="kpi-total-meta">0 filas rechazadas</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Abiertos</span>
+            <span class="kpi-value" id="kpi-abiertos">0</span>
+            <span class="kpi-meta" id="kpi-abiertos-meta">0 en plazo</span>
+          </div>
+
+          <div class="kpi-card is-vencido">
+            <span class="kpi-label">
+              <span class="kpi-dot" style="background: var(--st-vencido-bar)"></span>
+              Vencidos
+            </span>
+            <span class="kpi-value" id="kpi-vencidos">0</span>
+            <span class="kpi-meta">Superan el plazo</span>
+          </div>
+
+          <div class="kpi-card is-por-vencer">
+            <span class="kpi-label">
+              <span class="kpi-dot" style="background: var(--st-por-vencer-bar)"></span>
+              Por vencer
+            </span>
+            <span class="kpi-value" id="kpi-por-vencer">0</span>
+            <span class="kpi-meta" id="kpi-por-vencer-meta">&le; 2 días restantes</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">% Atendidos en plazo</span>
+            <span class="kpi-value" id="kpi-atendidos-pct">—</span>
+            <span class="kpi-meta" id="kpi-atendidos-meta">0 de 0 atendidos</span>
+          </div>
+        </section>
+
+        <!-- Insights: Priorizar hoy + Chart by Gerencia -->
+        <section class="insights-grid" aria-label="Prioridades del día y distribución por gerencia">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Priorizar hoy</h2>
+                <p class="panel-subtitle">
+                  Primero los reclamos vencidos por mayor atraso; luego los que están por vencer.
+                </p>
+              </div>
+              <span class="dataset-pill" id="priorizar-count">0 alertas</span>
+            </div>
+            <div id="priorizar-container"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Distribución por gerencia</h2>
+                <p class="panel-subtitle">
+                  Reclamos agrupados por unidad orgánica y estado de atención.
+                </p>
+              </div>
+            </div>
+            <div class="chart-legend" aria-label="Leyenda del gráfico">
+              <span class="legend-item">
+                <span class="legend-swatch seg-vencido"></span>Vencido
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch seg-por-vencer"></span>Por vencer
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch seg-en-plazo"></span>En plazo
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch seg-atendido-ok"></span>Atendido en plazo
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch seg-atendido-late"></span>Atendido fuera de plazo
+              </span>
+            </div>
+            <div class="chart-rows" id="chart-gerencias"></div>
+          </article>
+        </section>
+
+        <!-- Main Claims Table -->
+        <section class="panel" aria-label="Detalle de reclamos ordenados por urgencia">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Detalle de reclamos (ordenados por urgencia)</h2>
+              <p class="panel-subtitle" id="table-context-subtitle">
+                Evaluado con corte y días hábiles configurados.
+              </p>
+            </div>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="filters-group">
+              <div class="field">
+                <label for="filtro-estado">Filtrar por estado</label>
+                <select id="filtro-estado" class="select">
+                  <option value="Todos">Todos los estados</option>
+                  <option value="Vencido">Vencido</option>
+                  <option value="Por vencer">Por vencer</option>
+                  <option value="En plazo">En plazo</option>
+                  <option value="Atendido en plazo">Atendido en plazo</option>
+                  <option value="Atendido fuera de plazo">Atendido fuera de plazo</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filtro-gerencia">Filtrar por gerencia</label>
+                <select id="filtro-gerencia" class="select">
+                  <option value="Todas">Todas las gerencias</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filtro-busqueda">Buscar ID o tipo</label>
+                <input
+                  id="filtro-busqueda"
+                  class="input"
+                  type="search"
+                  placeholder="Ej. REC-2026-001"
+                />
+              </div>
+            </div>
+
+            <div class="table-actions">
+              <span class="view-counter" id="view-counter">0 de 0</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-exportar-csv">
+                Exportar vista (CSV)
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="tabla-reclamos">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Recepción</th>
+                  <th>Gerencia</th>
+                  <th>Trimestre</th>
+                  <th>Tipo</th>
+                  <th>Atención</th>
+                  <th style="text-align: right">Días hábiles</th>
+                  <th>Plazo / Margen</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-reclamos"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Rejected Rows Table -->
+        <section
+          class="panel rejected-panel"
+          id="rejected-section"
+          aria-label="Filas rechazadas durante la validación"
+          hidden
+        >
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Filas rechazadas</h2>
+              <p class="panel-subtitle">
+                Estas filas no se incluyeron en los indicadores ni en la tabla principal. Corrige los
+                motivos indicados para incorporarlas.
+              </p>
+            </div>
+            <span class="rejected-count" id="rejected-count-badge">0 rechazadas</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="tabla-rechazadas">
+              <thead>
+                <tr>
+                  <th>Fila</th>
+                  <th>ID reportado</th>
+                  <th>Motivo del rechazo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-rechazadas"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <span>SeguiReclamos IECM · Aplicación 100% estática (HTML, CSS y JS puro, sin APIs externas)</span>
+      <span>Los datos se procesan localmente en tu navegador</span>
+    </footer>
+
+    <script src="js/logic.js"></script>
+    <script src="js/sample-data.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
