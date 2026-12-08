@@ -78,6 +78,65 @@
   }
 
   /**
+   * Calcula el Domingo de Pascua gregoriano (algoritmo Meeus/Jones/Butcher) para un año dado.
+   */
+  function calcularDomingoPascua(anio) {
+    const a = anio % 19;
+    const b = Math.floor(anio / 100);
+    const c = anio % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mes = Math.floor((h + l - 7 * m + 114) / 31);
+    const dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(Date.UTC(anio, mes - 1, dia));
+  }
+
+  /**
+   * Devuelve los 16 feriados nacionales oficiales del Perú para el año indicado
+   * (14 fechas fijas por ley + Jueves Santo y Viernes Santo), ordenados cronológicamente.
+   */
+  function obtenerFeriadosPeru(anio) {
+    const y = Number(anio);
+    if (!Number.isInteger(y) || y < 1900 || y > 2999) {
+      return [];
+    }
+
+    const pascua = calcularDomingoPascua(y);
+    const juevesSanto = new Date(pascua.getTime());
+    juevesSanto.setUTCDate(juevesSanto.getUTCDate() - 3);
+    const viernesSanto = new Date(pascua.getTime());
+    viernesSanto.setUTCDate(viernesSanto.getUTCDate() - 2);
+
+    const lista = [
+      { fecha: `${y}-01-01`, nombre: 'Año Nuevo' },
+      { fecha: formatearFechaUTC(juevesSanto), nombre: 'Jueves Santo' },
+      { fecha: formatearFechaUTC(viernesSanto), nombre: 'Viernes Santo' },
+      { fecha: `${y}-05-01`, nombre: 'Día del Trabajo' },
+      { fecha: `${y}-06-07`, nombre: 'Batalla de Arica y Día de la Bandera' },
+      { fecha: `${y}-06-29`, nombre: 'Día de San Pedro y San Pablo' },
+      { fecha: `${y}-07-23`, nombre: 'Día de la Fuerza Aérea del Perú' },
+      { fecha: `${y}-07-28`, nombre: 'Fiestas Patrias' },
+      { fecha: `${y}-07-29`, nombre: 'Fiestas Patrias' },
+      { fecha: `${y}-08-06`, nombre: 'Batalla de Junín' },
+      { fecha: `${y}-08-30`, nombre: 'Santa Rosa de Lima' },
+      { fecha: `${y}-10-08`, nombre: 'Combate de Angamos' },
+      { fecha: `${y}-11-01`, nombre: 'Día de Todos los Santos' },
+      { fecha: `${y}-12-08`, nombre: 'Inmaculada Concepción' },
+      { fecha: `${y}-12-09`, nombre: 'Batalla de Ayacucho' },
+      { fecha: `${y}-12-25`, nombre: 'Navidad' },
+    ];
+
+    return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  }
+
+  /**
    * Parsea una lista de feriados (string separado por comas/saltos de línea o array).
    */
   function parsearFeriados(entrada) {
@@ -654,6 +713,7 @@
     TIPOS_PERMITIDOS,
     ESTADOS,
     esFechaISOValida,
+    obtenerFeriadosPeru,
     parsearFeriados,
     validarParametros,
     contarDiasHabiles,

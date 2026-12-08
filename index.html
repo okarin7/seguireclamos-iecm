@@ -106,15 +106,22 @@
             </div>
 
             <div class="field field-full">
-              <label for="param-feriados">Feriados a excluir (AAAA-MM-DD)</label>
+              <div class="field-label-row">
+                <label for="param-feriados">Feriados nacionales de Perú (AAAA-MM-DD)</label>
+                <button type="button" class="btn-link" id="btn-feriados-peru">
+                  Cargar feriados de Perú
+                </button>
+              </div>
               <textarea
                 id="param-feriados"
                 class="textarea input-mono"
-                rows="2"
-                placeholder="2026-01-01, 2026-04-02, 2026-04-03"
+                rows="3"
+                placeholder="2026-01-01, 2026-04-02, 2026-04-03, ..."
               ></textarea>
               <p class="field-hint">
-                Separados por coma o salto de línea. Sábados y domingos se excluyen automáticamente.
+                Incluye los 16 feriados nacionales del Perú (con Semana Santa). Puedes añadir o
+                quitar fechas separadas por coma o salto de línea. Sábados y domingos se excluyen
+                automáticamente.
               </p>
             </div>
           </div>

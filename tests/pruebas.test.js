@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const Logic = require('../js/logic.js');
 
-const FERIADOS_2026 = ['2026-01-01', '2026-04-02', '2026-04-03', '2026-05-01'];
+const FERIADOS_2026 = Logic.obtenerFeriadosPeru(2026).map((f) => f.fecha);
 
 test('esFechaISOValida valida estrictamente AAAA-MM-DD y fechas reales del calendario', () => {
   assert.equal(Logic.esFechaISOValida('2026-04-15'), true);
@@ -306,4 +306,43 @@ test('filtrarReclamos y generarCSVExportacion exportan únicamente la vista filt
     'id,fecha_recepcion,gerencia,trimestre,tipo,fecha_atencion,dias_habiles_usados,estado,detalle_plazo'
   );
   assert.match(lineas[1], /^REC-2026-006,2026-04-09,Gerencia Comercial,2026-T1,Cálculo de cumplimiento,,4,Por vencer,/);
+});
+
+test('obtenerFeriadosPeru devuelve los 16 feriados nacionales oficiales del Perú para cualquier año', () => {
+  const feriados2026 = Logic.obtenerFeriadosPeru(2026).map((f) => f.fecha);
+  assert.equal(feriados2026.length, 16);
+  assert.deepEqual(feriados2026, [
+    '2026-01-01',
+    '2026-04-02',
+    '2026-04-03',
+    '2026-05-01',
+    '2026-06-07',
+    '2026-06-29',
+    '2026-07-23',
+    '2026-07-28',
+    '2026-07-29',
+    '2026-08-06',
+    '2026-08-30',
+    '2026-10-08',
+    '2026-11-01',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-25',
+  ]);
+
+  // Semana Santa móvil en otros años: 2025 (17 y 18 abril) y 2027 (25 y 26 marzo)
+  const f2025 = Logic.obtenerFeriadosPeru(2025).map((f) => f.fecha);
+  assert.equal(f2025.includes('2025-04-17'), true);
+  assert.equal(f2025.includes('2025-04-18'), true);
+
+  const f2027 = Logic.obtenerFeriadosPeru(2027).map((f) => f.fecha);
+  assert.equal(f2027.includes('2027-03-25'), true);
+  assert.equal(f2027.includes('2027-03-26'), true);
+
+  // Verifica exclusión en Fiestas Patrias (28 y 29 de julio) y 8-9 de diciembre 2026
+  const set2026 = new Set(feriados2026);
+  // Lunes 27 julio a jueves 30 julio: 28 y 29 feriados -> solo jueves 30 cuenta = 1 día hábil
+  assert.equal(Logic.contarDiasHabiles('2026-07-27', '2026-07-30', set2026), 1);
+  // Lunes 7 diciembre a jueves 10 diciembre: 8 y 9 feriados -> solo jueves 10 cuenta = 1 día hábil
+  assert.equal(Logic.contarDiasHabiles('2026-12-07', '2026-12-10', set2026), 1);
 });

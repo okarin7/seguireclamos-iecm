@@ -72,7 +72,30 @@ El CSV de entrada debe incluir exactamente las siguientes 6 columnas:
   - **Atendido en plazo**: reclamo cerrado con `días hábiles usados <= plazo`.
   - **Atendido fuera de plazo**: reclamo cerrado con `días hábiles usados > plazo`.
 
-> **Nota sobre los datos de ejemplo:** `data/reclamos_ejemplo.csv` está calibrado para la fecha de corte `2026-04-15`, plazo `5`, umbral `2` y feriados `2026-04-02` y `2026-04-03` (que se aplican automáticamente al presionar **Usar datos de ejemplo**).
+> **Nota sobre los datos de ejemplo:** `data/reclamos_ejemplo.csv` está calibrado para la fecha de corte `2026-04-15`, plazo `5`, umbral `2` y los 16 feriados nacionales del Perú de 2026 (incluyendo Jueves Santo `2026-04-02` y Viernes Santo `2026-04-03`).
+
+## Feriados nacionales del Perú incluidos
+
+La aplicación precarga automáticamente los **16 feriados nacionales oficiales del Perú** para el año de la fecha de corte (y permite recargarlos para cualquier año con el botón **Cargar feriados de Perú**, incluyendo el cálculo automático de Jueves Santo y Viernes Santo):
+
+| Fecha (2026) | Feriado nacional |
+| --- | --- |
+| `2026-01-01` | Año Nuevo |
+| `2026-04-02` | Jueves Santo |
+| `2026-04-03` | Viernes Santo |
+| `2026-05-01` | Día del Trabajo |
+| `2026-06-07` | Batalla de Arica y Día de la Bandera |
+| `2026-06-29` | Día de San Pedro y San Pablo |
+| `2026-07-23` | Día de la Fuerza Aérea del Perú |
+| `2026-07-28` | Fiestas Patrias |
+| `2026-07-29` | Fiestas Patrias |
+| `2026-08-06` | Batalla de Junín |
+| `2026-08-30` | Santa Rosa de Lima |
+| `2026-10-08` | Combate de Angamos |
+| `2026-11-01` | Día de Todos los Santos |
+| `2026-12-08` | Inmaculada Concepción |
+| `2026-12-09` | Batalla de Ayacucho |
+| `2026-12-25` | Navidad |
 
 ## Cómo ejecutar la aplicación
 

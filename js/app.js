@@ -25,6 +25,7 @@
     btnAnalizar: document.getElementById('btn-analizar'),
     btnLimpiar: document.getElementById('btn-limpiar'),
     btnExportarCsv: document.getElementById('btn-exportar-csv'),
+    btnFeriadosPeru: document.getElementById('btn-feriados-peru'),
 
     paramFechaCorte: document.getElementById('param-fecha-corte'),
     paramPlazo: document.getElementById('param-plazo'),
@@ -680,10 +681,35 @@
     dom.tabForm.addEventListener('click', () => activar('form'));
   }
 
+  function obtenerAnioCorte() {
+    const fecha = dom.paramFechaCorte.value.trim();
+    if (Logic.esFechaISOValida(fecha)) {
+      return Number(fecha.slice(0, 4));
+    }
+    return new Date().getFullYear();
+  }
+
+  function cargarFeriadosPeru(notificar = true) {
+    const anio = obtenerAnioCorte();
+    const lista = Logic.obtenerFeriadosPeru(anio);
+    dom.paramFeriados.value = lista.map((f) => f.fecha).join(', ');
+
+    if (notificar) {
+      if (state.resultado) {
+        ejecutarAnalisis(false);
+      }
+      mostrarAlerta(
+        'info',
+        `Feriados nacionales de Perú ${anio} cargados (${lista.length} fechas).`,
+        ['Incluye los 14 feriados fijos de ley más Jueves Santo y Viernes Santo.']
+      );
+    }
+  }
+
   function inicializar() {
     // Valores iniciales de parámetros
     dom.paramFechaCorte.value = fechaHoyISO();
-    dom.paramFeriados.value = Sample.FERIADOS_POR_DEFECTO.join(', ');
+    cargarFeriadosPeru(false);
 
     // Poblar tipos permitidos en guía y formulario
     dom.tiposPermitidosTexto.textContent = Logic.TIPOS_PERMITIDOS.join(' · ');
@@ -709,6 +735,7 @@
     dom.btnAnalizar.addEventListener('click', () => ejecutarAnalisis(true));
     dom.btnLimpiar.addEventListener('click', limpiarDatos);
     dom.btnExportarCsv.addEventListener('click', exportarVistaCSV);
+    dom.btnFeriadosPeru.addEventListener('click', () => cargarFeriadosPeru(true));
     dom.btnCloseAlert.addEventListener('click', ocultarAlerta);
 
     // Eventos de carga CSV (selector + drag and drop)
